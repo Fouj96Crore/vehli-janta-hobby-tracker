@@ -108,7 +108,7 @@ function freshState() {
   const byName = n => hobbies.find(h => h.name === n)?.id;
   return {
     v: 1,
-    settings: { theme: 'light', includeSikhi: true, includeLearn: true, lightDefault: true },
+    settings: { theme: 'light', includeSikhi: true, includeLearn: true, lightDefault: true, name: '', nameAsked: false },
     hobbies,
     projects: [{
       id: uid(), name: 'Gatra Loopi', icon: 'bag', tint: 'peach', how: 'undecided', status: 'dreaming',
@@ -264,6 +264,19 @@ document.addEventListener('click', e => {
 
 /* =============== NOW =============== */
 const M = { time: 45, energy: 'n', pick: null };
+// The user's own name, asked on first open and changeable in Settings.
+const userName = () => (S.settings.name || '').trim();
+function askName() {
+  openSheet(`<h2>Welcome to Vehli Janta!</h2><p class="muted">What should the app call you?</p>
+    <label class="f">Your name<input type="text" id="nmIn" maxlength="40" autocomplete="given-name" autofocus value="${esc(userName())}"></label>
+    <div class="row"><button class="btn primary grow" id="nmOk">Save</button><button class="btn ghost" data-close>Skip</button></div>
+    <p class="muted small">You can change it any time in More, Settings & backup.</p>`, sh => {
+    const done = () => { S.settings.name = $('#nmIn', sh).value.trim().slice(0, 40); save(); closeSheet(); rerender(); if (userName()) toast(`Nice to meet you, ${userName()}`); };
+    $('#nmOk', sh).onclick = done;
+    $('#nmIn', sh).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
+  });
+  S.settings.nameAsked = true; save();
+}
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Cozy night'; }
 // Shuffled deck: no pankti repeats until you've seen them all.
 function nextPankti() {
@@ -292,7 +305,7 @@ function viewNow() {
   const t = new Date();
   const fb = focusBreak();
   return `<div class="band now">
-    <div class="greet"><div><p class="hand">${greeting()}, daas</p><h1>${breakLine(fb)}</h1></div></div>
+    <div class="greet"><div><p class="hand">${greeting()}${userName() ? ', ' + esc(userName()) : ''}</p><h1>${breakLine(fb)}</h1></div></div>
     <div class="matcher" id="matcher">${matcherInner()}</div>
   </div>
   ${memoryHomeCard()}
@@ -1303,7 +1316,7 @@ ACTS['mem-start'] = () => {
       const per = {}; mp.items.forEach(l => per[l.hid] = (per[l.hid] || 0) + 1);
       const sikhi = sikhiSummary(S.events.filter(e => e.t === 'sikhi' && e.d >= from && e.d <= to));
       const c = await drawCollage({ sikhi, seed: title + to, title, sub: `${fmtRange({ start: from, end: to })} · with Waheguru Ji's kirpa`, photos, perRows: Object.entries(per).sort((a, b) => b[1] - a[1]), note,
-        bits: [`Daas was blessed to finish ${mp.items.length} things`, ...mp.themes.slice(0, 4).map(h => who(h).name)] });
+        bits: [`${userName() || 'Daas'} was blessed to finish ${mp.items.length} things`, ...mp.themes.slice(0, 4).map(h => who(h).name)] });
       const m = { id: uid(), n: mp.n, title, note, from, to, themes: mp.themes, itemIds: mp.items.map(l => l.id), created: Date.now(), seen: false, img: null };
       m.img = 'mem-' + m.id; const url = c.toDataURL('image/jpeg', .9);
       try { await idb.put(m.img, url); imgCache.set(m.img, url); } catch (e) { toast('Could not store the image'); }
@@ -1383,6 +1396,7 @@ function viewMore() {
 }
 function viewBackup() {
   return `<div class="page-title"><a href="#more" class="link">← More</a><h1>Settings & backup</h1><p>Everything stays on this phone. Export a backup now and then, especially before clearing your browser.</p></div>
+  <section class="block"><h2 style="margin-bottom:10px">Your name</h2><div class="row wrap"><input type="text" id="setNm" maxlength="40" class="grow" placeholder="What should the app call you?" value="${esc(userName())}" aria-label="Your name"><button class="btn" data-act="set-name">Save name</button></div></section>
   <section class="block"><h2 style="margin-bottom:10px">Look</h2><div class="seg">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button aria-pressed="${S.settings.theme === k}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></section>
   <section class="block"><h2 style="margin-bottom:10px">Backup</h2><div class="stack">
     <div class="row wrap"><button class="btn primary" data-act="export">Download backup (.json)</button><button class="btn" data-act="copy-export">Copy backup text</button></div>
@@ -1392,6 +1406,7 @@ function viewBackup() {
   </div></section>
   <section class="block"><h2 style="margin-bottom:10px">Start over</h2><p class="muted small">Puts back the starting hobbies and clears your journal, shelf and Sikhi progress.</p><button class="btn ghost" data-act="reset" style="margin-top:8px">Reset everything…</button></section>`;
 }
+ACTS['set-name'] = () => { S.settings.name = $('#setNm').value.trim().slice(0, 40); save(); toast(userName() ? `Saved. Hi, ${userName()}!` : 'Name cleared'); rerender(); };
 ACTS.theme = d => { S.settings.theme = d.v; save(); applyTheme(); rerender(); };
 async function buildExport() {
   const images = {};
@@ -1416,7 +1431,7 @@ document.addEventListener('change', async e => { if (e.target.id === 'impF' && e
 ACTS['import-text'] = () => doImport($('#impT').value);
 ACTS.reset = () => openSheet(`<h2>Reset everything?</h2><p class="muted">This clears your journal, shelf photos, plan and Sikhi progress on this device. Export a backup first if you might want it back.</p>
   <div class="row"><button class="btn primary grow" id="rsYes">Yes, start fresh</button><button class="btn ghost" data-close>Keep my things</button></div>`, sh => {
-  $('#rsYes', sh).onclick = async () => { try { await idb.clear(); } catch (e) { } imgCache.clear(); S = freshState(); save(); closeSheet(); applyTheme(); location.hash = 'now'; render(); toast('Fresh start'); };
+  $('#rsYes', sh).onclick = async () => { try { await idb.clear(); } catch (e) { } imgCache.clear(); S = freshState(); save(); closeSheet(); applyTheme(); location.hash = 'now'; render(); toast('Fresh start'); askName(); };
 });
 
 /* =============== DATE FLYOUT (calendar) =============== */
@@ -1472,6 +1487,7 @@ new MutationObserver(() => { const t = S.settings.theme; if (t !== 'auto' && doc
 $('#brandIcon').innerHTML = iconSVG('crochet', 'peach', 30);
 $('#todayLabel').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 render();
+if (!S.settings.nameAsked && !userName()) askName();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   try { navigator.serviceWorker?.register('sw.js').catch(() => { }); } catch (e) { }
 }
