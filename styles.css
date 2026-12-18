@@ -299,4 +299,8 @@ i.fam{background:#DC8796}i.blk{background:var(--gold)}i.lg-b{width:14px!importan
 .gm.prev{font-size:17px;line-height:1.35;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .parts .unit{padding:12px 14px}
 .parts .unit-h h3{font-size:15px;color:var(--soft)}
+/* finished banis, folded away at the bottom */
+.kanth-box{margin-top:18px;border-top:1px dashed var(--line);padding-top:10px}
+.kanth-box summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px}
+.kanth-box summary::-webkit-details-marker{display:none}
 @media (min-width:700px){.bunits{grid-template-columns:repeat(2,minmax(0,1fr))}}

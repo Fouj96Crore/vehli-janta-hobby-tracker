@@ -1,5 +1,5 @@
 /* Offline-first service worker: precache the app shell, serve from cache, refresh in the background. */
-const CACHE = 'hhm-v16';
+const CACHE = 'hhm-v17';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './icons.js', './gurbani.js', './banis.js', './manifest.webmanifest',
   './fonts/fraunces.woff2', './fonts/nunito-sans.woff2', './fonts/caveat.woff2', './img/icon-192.png', './img/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

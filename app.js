@@ -747,14 +747,20 @@ function baniCard(b) {
       <div class="muted small">${p.all ? 'Kanth, with kirpa' : `${p.kanth}/${p.total} kanth${p.learning ? ` · ${p.learning} learning` : ''}`}</div></div></a>
     <button class="tick ${p.all ? 'on' : ''}" data-act="bani-all" data-id="${b.id}" aria-pressed="${p.all}" aria-label="Mark ${esc(b.name)} kanth" title="Whole bani kanth">✓</button></div></div>`;
 }
+let kanthOpen = false;
 function baniSection() {
   const L = S.sikhi.banis;
-  const nit = L.filter(b => NITNEM.includes(b.src)); const rest = L.filter(b => !NITNEM.includes(b.src));
+  const done = L.filter(b => baniProg(b).all), act = L.filter(b => !baniProg(b).all);
+  const nit = act.filter(b => NITNEM.includes(b.src)); const rest = act.filter(b => !NITNEM.includes(b.src));
   return `<section class="block"><div class="block-head"><h2>Banis to learn</h2><button class="link" data-act="bani-lib">+ Add bani</button></div>
     ${nit.length ? `<p class="muted small" style="margin:-4px 0 8px">Nitnem</p><div class="units bunits">${nit.map(baniCard).join('')}</div>` : ''}
     ${rest.length ? `<p class="muted small" style="margin:14px 0 8px">Also learning</p><div class="units bunits">${rest.map(baniCard).join('')}</div>` : ''}
-    ${L.length ? '' : '<div class="empty">Add a bani you want to make kanth.</div>'}</section>`;
+    ${L.length ? (act.length ? '' : '<div class="empty">Every bani on your list is kanth. Waheguru! Add another when you feel ready.</div>') : '<div class="empty">Add a bani you want to make kanth.</div>'}
+    ${done.length ? `<details class="kanth-box"${kanthOpen ? ' open' : ''}><summary data-act="kanth-toggle"><span class="grow"><b>Kanth</b> <span class="muted small">· ${done.length} ${done.length === 1 ? 'bani' : 'banis'}, with kirpa</span></span><span class="muted">${kanthOpen ? '▴' : '▾'}</span></summary>
+      <p class="muted small" style="margin:4px 0 10px">Untick a bani or any of its parts to move it back up for revision.</p>
+      <div class="units bunits">${done.map(baniCard).join('')}</div></details>` : ''}</section>`;
 }
+ACTS['kanth-toggle'] = () => { kanthOpen = !kanthOpen; rerender(); };
 ACTS['bani-all'] = d => {
   const b = bani(d.id); const P = baniParts(b); const all = baniProg(b).all;
   P.forEach((_, i) => b.lv[i] = all ? 0 : 2);
