@@ -1,4 +1,4 @@
-# Vehli Janta 🧶
+# Vehli Janta
 **ਵਿਹਲੀ ਜਨਤਾ** — *"the unemployed crew"*
 
 Hi! This is Vehli Janta, a little hobby PWA built as a learning project. As someone who has way too many hobbies and never enough time, I kept starting things and forgetting about them. This was made to help me pick one small thing to do, remember what I've made, and keep track of my Sikhi practice too.
