@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vehli Janta</title>
+<meta name="claude:search" content="A cozy hobby planner for the winter break. Pick up to three active hobbies, ask what to do right now based on free time and energy, keep a gentle progress journal and a shelf of finished makes, plan rest-heavy holiday days, and track Sikhi practice including Asa di Vaar kanth kirtan. Warm plum and blush design with hand-drawn icons, like a scrapbook habit tracker without streaks.">
+<meta name="theme-color" content="#EEDDF1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#191218" media="(prefers-color-scheme: dark)">
+<meta name="description" content="A gentle, offline hobby companion for the winter break.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="top" id="top">
+    <div class="brand"><span id="brandIcon"></span><span>Vehli Janta</span></div>
+    <button type="button" class="today" id="todayLabel" aria-haspopup="dialog" aria-expanded="false" aria-controls="flyout" title="Calendar"></button>
+  </header>
+  <main id="view" tabindex="-1"><p class="loading">Warming up the tea…</p></main>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div>
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="sheet-bg" data-close></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+</div>
+<div class="fly-wrap" id="flyWrap" hidden><section class="flyout" id="flyout" role="dialog" aria-label="Calendar"></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="icons.js"></script>
+<script src="gurbani.js"></script>
+<script src="banis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
