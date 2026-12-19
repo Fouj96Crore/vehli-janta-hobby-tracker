@@ -1097,7 +1097,7 @@ function viewAskv() {
       ${openUnits.has(i) ? baniBlock(u) : ''}
     </div>`;
   }).join('')}</div>
-  <p class="muted small" style="margin-top:18px">Gurmukhi and English from the open Shabad OS database (Manmohan Singh translation). Roman lines are an approximate guide. Please check with your Gurmukhi gutka or SikhiToTheMax when learning.</p>`;
+  <p class="muted small" style="margin-top:18px">Gurmukhi and English from the open Shabad OS database (Manmohan Singh translation, reworded into modern English). Roman lines are an approximate guide. Please check with your Gurmukhi gutka or SikhiToTheMax when learning.</p>`;
 }
 let AF = 'all';
 function baniBlock(u) {
