@@ -14,7 +14,9 @@
   const cfg = window.HHM_SUPABASE || {};
   if (!cfg.url || !cfg.publishableKey || !window.supabase) return; // not set up: the app stays offline-only
 
-  const sb = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+  // Only the base address is needed (https://xxxx.supabase.co). Strip anything pasted after it, like /rest/v1/.
+  const baseUrl = (() => { try { return new URL(String(cfg.url).trim()).origin; } catch (e) { return String(cfg.url).trim(); } })();
+  const sb = window.supabase.createClient(baseUrl, String(cfg.publishableKey).trim(), {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
   });
   const $ = s => document.querySelector(s);
