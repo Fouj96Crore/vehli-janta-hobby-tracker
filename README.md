@@ -19,6 +19,8 @@ It's written in plain HTML, CSS, and JavaScript
   * [Learn the world](#learn-the-world)
   * [Memory pages and monthly recap](#memory-pages-and-monthly-recap)
   * [Doomsday trainer](#doomsday-trainer)
+  * [Cloud sync](#cloud-sync)
+  * [Memorising Gurbani](#memorising-gurbani)
   * [Settings and backup](#settings-and-backup)
 * [Credits and sources](#credits-and-sources)
 
@@ -69,6 +71,20 @@ Some rules I gave myself while making it:
 
 ### Doomsday trainer
 * A small brain game that shows a random date between 1900 and 2099 so you can guess the weekday, then walks through the Doomsday algorithm steps (century anchor, odd+11, nearest doomsday). I added this just because I wanted to learn how to do it in my head.
+
+### Cloud sync
+Sign in with the cloud button in the header to sync between phone and computer.
+Built with [Supabase](https://supabase.com): email login, one row per user,
+protected by row-level security. Data still lives in localStorage first, so the
+app works offline and syncs when it's back online.
+
+Setup: run `supabase-setup.sql` in the Supabase SQL editor, then put the project
+URL and publishable key in `sync-config.js`.
+
+### Memorising Gurbani
+The Sikhi memorise view has optional first-letter prompts and a fade-out mode
+that hides more words on each pass.
+
 
 ### Settings and backup
 * Choose between light, dark, or match-the-phone themes.
