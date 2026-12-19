@@ -13,8 +13,12 @@ const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${p
 const BANIS = window.HHM_BANIS || [];
 const BLIB = id => BANIS.find(b => b.id === id);
 const NITNEM = ['JAPJ', 'JAAP', 'TPSS', 'BNCP', 'ANND', 'RHRS', 'SHLA'];
+const NIT_ALT = ['RHBD']; // other versions of a Nitnem bani: shown under Nitnem, not added by default
+const isNit = src => NITNEM.includes(src) || NIT_ALT.includes(src);
+// Rehras Sahib became the Damdami Taksal version (23 parts, was 12). Old part -> new part, so progress carries over.
+const RHRS_MAP = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 7, 6: 17, 7: 18, 8: 19, 9: 20, 10: 21, 11: 22 };
 const BGROUPS = [['nitnem', 'Nitnem · the 7 banis'], ['kirtan', 'Aarti and kirtan'], ['more', 'More banis']];
-function newBani(src) { const L = BLIB(src); return { id: uid(), src, name: L.name, g: L.g, by: L.by, lv: {}, added: ymd() }; }
+function newBani(src) { const L = BLIB(src); return { id: uid(), src, name: L.name, g: L.g, by: L.by, lv: {}, added: ymd(), ...(src === 'RHRS' ? { rv: 'T' } : {}) }; }
 const seedBanis = () => NITNEM.filter(BLIB).map(newBani);
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtDay = s => parseYmd(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -156,6 +160,12 @@ function migrate() {
   S.sikhi = { ...f.sikhi, ...S.sikhi };
   if (!Array.isArray(S.sikhi.banis)) S.sikhi.banis = seedBanis();
   S.sikhi.banis.forEach(b => { const L = b.src && BLIB(b.src); if (L) b.g = L.g; });
+  S.sikhi.banis.forEach(b => {
+    if (b.src !== 'RHRS' || b.rv === 'T') return;
+    const lv = {}; for (const [o, n] of Object.entries(RHRS_MAP)) if (b.lv[o]) lv[n] = b.lv[o];
+    if (lv[7] === 2) lv[7] = 1; // Benti Chaupai now runs on to 403 here, so the new lines start as "learning"
+    b.lv = lv; b.rv = 'T';
+  });
   S.learn = { ...f.learn, ...S.learn };
   const old = S.sikhi.sehaj || {};
   const sp = S.sikhi.sehaj = { ...f.sikhi.sehaj, ...old };
@@ -751,7 +761,7 @@ let kanthOpen = false;
 function baniSection() {
   const L = S.sikhi.banis;
   const done = L.filter(b => baniProg(b).all), act = L.filter(b => !baniProg(b).all);
-  const nit = act.filter(b => NITNEM.includes(b.src)); const rest = act.filter(b => !NITNEM.includes(b.src));
+  const nit = act.filter(b => isNit(b.src)); const rest = act.filter(b => !isNit(b.src));
   return `<section class="block"><div class="block-head"><h2>Banis to learn</h2><button class="link" data-act="bani-lib">+ Add bani</button></div>
     ${nit.length ? `<p class="muted small" style="margin:-4px 0 8px">Nitnem</p><div class="units bunits">${nit.map(baniCard).join('')}</div>` : ''}
     ${rest.length ? `<p class="muted small" style="margin:14px 0 8px">Also learning</p><div class="units bunits">${rest.map(baniCard).join('')}</div>` : ''}
@@ -783,7 +793,7 @@ ACTS['bani-lib'] = () => {
       <div><b>${esc(L.name)}</b> <span class="gm" lang="pa" style="font-size:16px">${esc(L.g)}</span><div class="muted small">${esc(L.by)}${L.parts ? ` · ${L.parts.length} parts` : ''}${L.note ? ` · ${esc(L.note)}` : ''}</div></div>
       ${isLink ? `<a class="btn small" href="${L.link}" data-close>Open</a>` : added ? '<span class="small-chip">Added</span>' : `<button class="btn small" data-lib="${L.id}">Add</button>`}</div>`;
   };
-  openSheet(`<h2>Add a bani</h2><p class="muted small">Gurmukhi from the open Shabad OS database. Tap Add, and it gets its own kanth tracker with the full bani to read along.</p>
+  openSheet(`<h2>Add a bani</h2><p class="muted small">Gurmukhi from the open Shabad OS database (the Budha Dal Rehras from BaniDB). Tap Add, and it gets its own kanth tracker with the full bani to read along.</p>
     ${BGROUPS.map(([g, l]) => `<h3 style="margin:16px 0 8px;font-size:15px">${l}</h3><div class="stack" style="gap:8px">${BANIS.filter(b => b.grp === g).map(row).join('')}</div>`).join('')}
     <div class="card skycard" style="margin-top:18px"><b>Not in the list?</b><p class="small">Add any other bani yourself and split it into parts.</p><button class="btn primary small" style="margin-top:8px" id="libOwn">Add my own bani</button></div>
     <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Done</button></div>`, sh => {
@@ -831,6 +841,7 @@ function viewBani() {
     <p><b>${p.kanth}</b> of ${p.total} kanth${p.learning ? `, ${p.learning} learning` : ''}</p>
     <div class="row" style="margin-top:10px;gap:10px"><button class="tick ${p.all ? 'on' : ''}" data-act="bani-all" data-id="${b.id}" aria-pressed="${p.all}" aria-label="Whole bani kanth">✓</button><span class="small">${p.all ? 'Whole bani kanth. Waheguru!' : 'Already kanth? Tick the whole bani.'}</span></div>
     ${L ? `<button class="link" data-act="bani-openall" data-id="${b.id}" style="margin-top:8px">${P.every((_, i) => openParts.has(b.id + i)) ? 'Close all' : 'Read the whole bani'}</button>` : ''}</div></div></section>
+  ${L ? memModeBar() : ''}
   ${P.length > 6 ? `<div class="seg" style="margin-top:16px">${[['all', 'All'], ['todo', 'Still learning'], ['kanth', 'Kanth']].map(([k, l]) => `<button data-act="bani-f" data-v="${k}" aria-pressed="${BF === k}">${l}</button>`).join('')}</div>` : ''}
   <div class="units parts" style="margin-top:12px">${P.map((pt, i) => {
     const v = b.lv[i] || 0; if (BF === 'todo' && v === 2) return ''; if (BF === 'kanth' && v !== 2) return '';
@@ -839,14 +850,53 @@ function viewBani() {
       <div class="grow" style="min-width:0"><h3>${esc(pt.t)}</h3>${pt.l ? `<div class="gm prev" lang="pa">${esc(firstLine(pt.l))}</div>` : ''}</div>
       <button class="pill one" data-l="${v}" data-act="bani-tick" data-id="${b.id}" data-i="${i}">${LEVEL[v]}</button>
       ${pt.l ? `<button class="iconbtn" data-act="bani-open" data-k="${b.id + i}" aria-expanded="${open}" aria-label="Show bani">${open ? '−' : '+'}</button>` : ''}</div>
-      ${open ? `<div class="bani">${pt.l.map(x => `<div class="gm" lang="pa">${esc(x)}</div>`).join('')}</div>` : ''}</div>`;
+      ${open ? baniLines(b.id + i, pt.l) : ''}</div>`;
   }).join('')}</div>
-  ${L ? '<p class="muted small" style="margin-top:18px">Gurmukhi from the open Shabad OS database. Please check with your gutka or SikhiToTheMax when learning.</p>' : ''}`;
+  ${L ? `<p class="muted small" style="margin-top:18px">Gurmukhi from ${esc(L.cred || 'the open Shabad OS database')}. Please check with your gutka or SikhiToTheMax when learning.</p>` : ''}`;
 }
 const firstLine = ls => (ls.find(x => !/^(ੴ|ਸਲੋਕ|ਪਉੜੀ|ਅਸਟਪਦੀ|ਸ੍ਵੈਯਾ|ਸਵੈਯਾ|ਦੋਹਰਾ|ਚੌਪਈ|ਛੰਦ|ਛਪੈ|ਪਾਤਿਸਾਹੀ|ਸ੍ਰੀ ਵਾਹਿਗੁਰੂ|ਜਪੁ|ਸੋ ਦਰੁ|ਸੋਹਿਲਾ|ਰਾਗੁ|ਸਿਰੀਰਾਗੁ|ਆਸਾ|ਗਉੜੀ|ਧਨਾਸਰੀ|ਰਾਮਕਲੀ|ਸੂਹੀ|ਮਾਝ|ਪ੍ਰਭਾਤੀ|ਧੰਨਾ|ਸ੍ਰੀ ਸੈਣੁ|ਤ੍ਵ ਪ੍ਰਸਾਦਿ|ਰਹਾਉ|ਅਥ|ਕਬਯੋ)/.test(x) && x.length > 8) || ls[0]).replace(/\s*॥.*$/, '');
 ACTS['bani-open'] = d => { openParts.has(d.k) ? openParts.delete(d.k) : openParts.add(d.k); rerender(); };
 ACTS['bani-openall'] = d => { const b = bani(d.id); const P = baniParts(b); const all = P.every((_, i) => openParts.has(b.id + i)); P.forEach((_, i) => all ? openParts.delete(b.id + i) : openParts.add(b.id + i)); if (!all) BF = 'all'; rerender(); };
 ACTS['bani-f'] = d => { BF = d.v; rerender(); };
+/* ---- Memorise modes (optional): fade-out hides more words each pass, first-letter shows only each word's first akhar. Tap a hidden word to peek. ---- */
+const MEM_MODES = [['read', 'Read'], ['fade', 'Fade out'], ['first', 'First letter']];
+const FADE_STEPS = 5; const fadeLv = {};
+const memMode = () => S.settings.memMode || 'read';
+function memModeBar() {
+  const m = memMode();
+  const hint = { read: 'Want help memorising? Try a practice mode. Your normal reading view stays the default.', fade: 'Open a part and recite it. Each time you tap "Hide more", more words disappear. Tap any blank to peek.', first: 'Only the first letter of each word is shown. Recite from the letters, and tap a word to check it.' }[m];
+  return `<section class="block"><div class="block-head"><h2>Memorise mode</h2></div>
+    <div class="seg">${MEM_MODES.map(([k, l]) => `<button data-act="mem-mode" data-v="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>
+    <p class="muted small" style="margin-top:8px">${hint}</p></section>`;
+}
+// Stable per-word "random" order, so the same words stay hidden between passes, each pass hides a few more, and every line fades evenly.
+const hash = t => { let h = 2166136261; for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
+function hiddenSet(line, words, cut) {
+  const idx = words.map((w, j) => j).filter(j => !isMark(words[j])).sort((a, b) => hash(line + '|' + a) - hash(line + '|' + b));
+  return new Set(idx.slice(0, Math.round(idx.length * cut)));
+}
+const isMark = w => w === 'ੴ' || !/[\u0A05-\u0A39\u0A59-\u0A5E\u0A72-\u0A74]/.test(w); // ॥, numbers and other punctuation stay visible
+const firstAkhar = w => { const m = w.match(/^[\u0A00-\u0A7F]\u0A3C?/); return m ? m[0] : w.slice(0, 1); };
+function memWord(w, hide, mode) {
+  if (!hide || isMark(w)) return esc(w);
+  const shown = mode === 'first' ? `${esc(firstAkhar(w))}<span class="mw-rest">…</span>` : '';
+  return `<button class="mw ${mode}" data-act="mw" data-w="${esc(w)}" aria-label="Hidden word, tap to show">${shown}</button>`;
+}
+function baniLines(key, lines) {
+  const m = memMode();
+  if (m === 'read') return `<div class="bani">${lines.map(x => `<div class="gm" lang="pa">${esc(x)}</div>`).join('')}</div>`;
+  const lv = fadeLv[key] || 0, cut = lv / FADE_STEPS;
+  const body = lines.map(x => { const ws = x.split(/\s+/).filter(Boolean); const hid = m === 'fade' ? hiddenSet(x, ws, cut) : null;
+    return `<div class="gm" lang="pa">${ws.map((w, j) => memWord(w, m === 'first' || hid.has(j), m)).join(' ')}</div>`; }).join('');
+  const ctl = m === 'fade'
+    ? `<div class="row wrap" style="gap:8px"><button class="btn primary small" data-act="mem-fade" data-k="${key}" data-d="1" ${lv >= FADE_STEPS ? 'disabled' : ''}>Hide more</button>${lv ? `<button class="btn small" data-act="mem-fade" data-k="${key}" data-d="-1">Show more</button><button class="btn small" data-act="mem-fade" data-k="${key}" data-d="0">Start over</button>` : ''}<span class="muted small">${lv >= FADE_STEPS ? 'All hidden. Recite it fully from memory!' : `Pass ${lv + 1} of ${FADE_STEPS + 1}`}</span></div>`
+    : `<div class="row wrap" style="gap:8px"><button class="btn small" data-act="mw-all">Show all words</button><span class="muted small">Recite from the letters, then check.</span></div>`;
+  return `<div class="bani mem">${ctl}${body}</div>`;
+}
+ACTS['mem-mode'] = d => { S.settings.memMode = d.v; save(); rerender(); };
+ACTS['mem-fade'] = d => { const v = +d.d; fadeLv[d.k] = v === 0 ? 0 : Math.max(0, Math.min(FADE_STEPS, (fadeLv[d.k] || 0) + v)); rerender(); };
+ACTS.mw = (d, el) => { const on = el.classList.toggle('peek'); el.innerHTML = on ? esc(d.w) : (el.classList.contains('first') ? `${esc(firstAkhar(d.w))}<span class="mw-rest">…</span>` : ''); el.setAttribute('aria-label', on ? d.w : 'Hidden word, tap to show'); };
+ACTS['mw-all'] = (d, el) => { const box = el.closest('.bani'); const ws = [...box.querySelectorAll('.mw')]; const show = ws.some(w => !w.classList.contains('peek')); ws.forEach(w => { if (w.classList.contains('peek') !== show) ACTS.mw(w.dataset, w); }); el.textContent = show ? 'Hide words again' : 'Show all words'; };
 /* ---- Sehaj Path ---- */
 const TOTAL_ANGS = 1430;
 const HUK = [['arambh', 'Arambh', 'Opening ardaas, when the path starts'], ['madh', 'Madh', 'Halfway ardaas, around ang 715'], ['bhog', 'Bhog', 'Closing ardaas, when the path is complete']];
