@@ -78,9 +78,6 @@ Built with [Supabase](https://supabase.com): email login, one row per user,
 protected by row-level security. Data still lives in localStorage first, so the
 app works offline and syncs when it's back online.
 
-Setup: run `supabase-setup.sql` in the Supabase SQL editor, then put the project
-URL and publishable key in `sync-config.js`.
-
 ### Memorising Gurbani
 The Sikhi memorise view has optional first-letter prompts and a fade-out mode
 that hides more words on each pass.
